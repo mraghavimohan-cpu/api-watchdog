@@ -2,6 +2,7 @@ package com.watchdog.service;
 
 import com.watchdog.model.CheckResult;
 import com.watchdog.model.Monitor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -20,13 +21,22 @@ public class CheckService {
             .connectTimeout(Duration.ofSeconds(5))
             .build();
 
+    /** Always false in production. Tests set it to true so they can call a fake server on localhost. */
+    private final boolean allowPrivateHosts;
+
+    public CheckService(@Value("${watchdog.allow-private-hosts:false}") boolean allowPrivateHosts) {
+        this.allowPrivateHosts = allowPrivateHosts;
+    }
+
     public CheckResult check(Monitor m) {
         CheckResult r = new CheckResult();
         r.setMonitorId(m.getId());
         r.setCheckedAt(Instant.now());
         long start = System.nanoTime();
         try {
-            UrlGuard.assertPublic(m.getUrl());
+            if (!allowPrivateHosts) {
+                UrlGuard.assertPublic(m.getUrl());
+            }
             HttpRequest req = HttpRequest.newBuilder(URI.create(m.getUrl()))
                     .timeout(Duration.ofMillis(m.getTimeoutMs()))
                     .header("User-Agent", "API-Watchdog/0.1")

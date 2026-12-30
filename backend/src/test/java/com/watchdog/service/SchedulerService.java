@@ -19,8 +19,6 @@ import java.util.concurrent.Executors;
 @Slf4j
 public class SchedulerService {
 
-    private static final int FAILURES_BEFORE_DOWN = 3;
-
     private final MonitorRepository monitors;
     private final CheckResultRepository results;
     private final CheckService checker;
@@ -51,21 +49,15 @@ public class SchedulerService {
             CheckResult r = checker.check(m);
             results.save(r);
 
-            boolean wasDown = m.getStatus() == Monitor.Status.DOWN;
-            if (r.isSuccess()) {
-                m.setConsecutiveFailures(0);
-                m.setStatus(Monitor.Status.UP);
-                if (wasDown) log.info("RECOVERED: {} is back up", m.getUrl()); // TODO: send recovery alert
-            } else {
-                m.setConsecutiveFailures(m.getConsecutiveFailures() + 1);
-                if (m.getConsecutiveFailures() >= FAILURES_BEFORE_DOWN && !wasDown) {
-                    m.setStatus(Monitor.Status.DOWN);
-                    log.warn("DOWN: {} failed {} times", m.getUrl(), FAILURES_BEFORE_DOWN); // TODO: email/Telegram
-                }
-            }
-            m.setLastCheckedAt(r.getCheckedAt());
-            m.setLastResponseMs(r.getResponseMs());
+            StatusEvaluator.Transition change = StatusEvaluator.apply(m, r);
             monitors.save(m);
+
+            switch (change) {
+                case WENT_DOWN -> log.warn("DOWN: {} failed {} times", m.getUrl(),
+                        StatusEvaluator.FAILURES_BEFORE_DOWN); // TODO Stage 4: email/Telegram
+                case RECOVERED -> log.info("RECOVERED: {} is back up", m.getUrl()); // TODO Stage 4
+                case NONE -> { }
+            }
 
             ws.convertAndSend("/topic/results",
                     new LiveResult(id, r.isSuccess(), r.getResponseMs(), r.getCheckedAt()));
