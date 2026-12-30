@@ -5,7 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.util.Collection;
 import java.time.Instant;
 import java.util.List;
 
@@ -20,7 +20,12 @@ public interface CheckResultRepository extends JpaRepository<CheckResult, Long> 
 
     @Query("select avg(r.responseMs) from CheckResult r where r.checkedAt > :t and r.success = true")
     Double avgResponseSince(Instant t);
+    long countByMonitorIdInAndCheckedAtAfter(Collection<Long> monitorIds, Instant t);
+    long countByMonitorIdInAndSuccessTrueAndCheckedAtAfter(Collection<Long> monitorIds, Instant t);
 
+    @Query("select avg(r.responseMs) from CheckResult r where r.monitorId in :ids and r.checkedAt > :t and r.success = true")
+    Double avgResponseForMonitorsSince(Collection<Long> ids, Instant t);
+    
     @Modifying
     @Transactional
     void deleteByMonitorId(Long monitorId);

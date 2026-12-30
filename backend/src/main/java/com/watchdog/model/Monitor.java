@@ -15,7 +15,7 @@ public class Monitor {
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
+    private Long ownerId;
     private String name;
 
     @Column(nullable = false)

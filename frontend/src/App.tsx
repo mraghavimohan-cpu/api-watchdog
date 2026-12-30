@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, useLive } from "./api";
+import { api, session, useLive } from "./api";
+import type { Session } from "./api";
 import type { Monitor, Summary } from "./types";
 import Sidebar, { Page } from "./components/Sidebar";
 import AddMonitorBar from "./components/AddMonitorBar";
 import KpiCards from "./components/KpiCards";
 import MonitorTable from "./components/MonitorTable";
 import MonitorDetail from "./components/MonitorDetail";
+import LoginPage from "./components/LoginPage";
 
 const comingNext: Record<Exclude<Page, "overview">, { title: string; text: string }> = {
   incidents: { title: "Incidents", text: "Every outage with its start, end and duration will be listed here." },
@@ -15,6 +17,7 @@ const comingNext: Record<Exclude<Page, "overview">, { title: string; text: strin
 };
 
 export default function App() {
+  const [auth, setAuth] = useState<Session | null>(() => session.get());
   const [page, setPage] = useState<Page>("overview");
   const [monitors, setMonitors] = useState<Monitor[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -33,16 +36,30 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (auth) load(); }, [auth, load]);
+
+  // The API helper fires this event when the token expires.
+  useEffect(() => {
+    const onLogout = () => setAuth(null);
+    window.addEventListener("watchdog:logout", onLogout);
+    return () => window.removeEventListener("watchdog:logout", onLogout);
+  }, []);
 
   // Refresh at most once per second when results stream in.
   const timer = useRef<number | undefined>();
-  useLive(() => {
+  useLive(auth?.userId ?? null, () => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => { load(); setLiveTick((t) => t + 1); }, 1000);
   });
 
-  const open = monitors.find((m) => m.id === openId) ?? null;
+  function logout() {
+    session.clear();
+    setAuth(null);
+    setMonitors([]);
+    setSummary(null);
+    setOpenId(null);
+    setPage("overview");
+  }
 
   async function toggle(m: Monitor) { await api.toggle(m.id); load(); }
   async function remove(m: Monitor) {
@@ -52,12 +69,20 @@ export default function App() {
     }
   }
 
+  if (!auth) return <LoginPage onSignedIn={setAuth} />;
+
+  const open = monitors.find((m) => m.id === openId) ?? null;
+
   return (
     <div className="app">
       <Sidebar page={page} onNavigate={(p) => { setPage(p); setOpenId(null); }} />
       <main>
         <header className="topbar">
           <AddMonitorBar onAdded={load} />
+          <div className="user-chip">
+            <span className="muted">{auth.email}</span>
+            <button className="link-btn" onClick={logout}>Log out</button>
+          </div>
         </header>
 
         {offline && (

@@ -5,12 +5,18 @@ import com.watchdog.model.Monitor;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
 
 public final class Dtos {
     private Dtos() {}
+    public record AuthRequest(
+        @NotBlank @Email String email,
+        @NotBlank @Size(min = 8, max = 72) String password) {}
+
+    public record AuthResponse(String token, String email, Long userId) {}
 
     public record MonitorRequest(
             @NotBlank String name,

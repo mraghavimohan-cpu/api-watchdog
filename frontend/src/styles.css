@@ -36,7 +36,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .nav-item.active { background: #fff1ec; color: var(--accent-dark); font-weight: 600; }
 
 /* Top bar with the add-monitor field */
-.topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 32px; }
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 32px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.topbar .add-bar { flex: 1 1 560px; }
 .add-bar { display: flex; flex-wrap: wrap; gap: 10px; max-width: 920px; align-items: center; }
 .add-bar input { flex: 1 1 340px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; }
 .add-bar select { padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
@@ -96,3 +97,14 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .nav-item, .btn-primary, .icon-btn { transition: background 0.15s, color 0.15s; }
 }
+/* Login page */
+.auth-wrap { min-height: 100vh; display: grid; place-items: center; background: var(--bg); padding: 24px; }
+.auth-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 32px; }
+.auth-card .brand { padding: 0 0 20px; }
+.auth-card h1 { font-size: 22px; margin: 0 0 4px; }
+.auth-card label { display: block; font-weight: 600; margin: 16px 0 6px; }
+.auth-card input { width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; }
+.auth-card .btn-primary { width: 100%; justify-content: center; margin-top: 20px; }
+.auth-switch { margin: 16px 0 0; text-align: center; color: var(--muted); }
+.link-btn { background: none; border: 0; padding: 0; color: var(--accent-dark); font-weight: 600; cursor: pointer; }
+.user-chip { display: flex; align-items: center; gap: 12px; margin-left: auto; white-space: nowrap; }

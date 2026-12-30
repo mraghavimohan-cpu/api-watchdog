@@ -4,11 +4,13 @@ import com.watchdog.model.CheckResult;
 import com.watchdog.model.Monitor;
 import com.watchdog.repo.CheckResultRepository;
 import com.watchdog.repo.MonitorRepository;
+import com.watchdog.security.AuthUser;
 import com.watchdog.service.UrlGuard;
 import com.watchdog.web.Dtos.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -26,19 +28,20 @@ public class MonitorController {
     private final CheckResultRepository results;
 
     @GetMapping("/monitors")
-    public List<MonitorView> list() {
-        return monitors.findAll().stream().map(this::toView).toList();
+    public List<MonitorView> list(@AuthenticationPrincipal AuthUser user) {
+        return monitors.findByOwnerId(user.id()).stream().map(this::toView).toList();
     }
 
     @PostMapping("/monitors")
     @ResponseStatus(HttpStatus.CREATED)
-    public MonitorView create(@Valid @RequestBody MonitorRequest req) {
+    public MonitorView create(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody MonitorRequest req) {
         try {
             UrlGuard.assertPublic(req.url());
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
         Monitor m = new Monitor();
+        m.setOwnerId(user.id());
         m.setName(req.name());
         m.setUrl(req.url());
         m.setIntervalSeconds(req.intervalSeconds());
@@ -47,8 +50,8 @@ public class MonitorController {
     }
 
     @PatchMapping("/monitors/{id}/toggle")
-    public MonitorView toggle(@PathVariable Long id) {
-        Monitor m = find(id);
+    public MonitorView toggle(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
+        Monitor m = findOwned(id, user);
         m.setActive(!m.isActive());
         m.setNextCheckAt(Instant.now());
         return toView(monitors.save(m));
@@ -56,33 +59,39 @@ public class MonitorController {
 
     @DeleteMapping("/monitors/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        results.deleteByMonitorId(id);
-        monitors.deleteById(id);
+    public void delete(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
+        Monitor m = findOwned(id, user);
+        results.deleteByMonitorId(m.getId());
+        monitors.delete(m);
     }
 
     @GetMapping("/monitors/{id}/results")
-    public List<ResultView> history(@PathVariable Long id) {
-        return results.findTop60ByMonitorIdOrderByCheckedAtDesc(id).stream().map(ResultView::of).toList();
+    public List<ResultView> history(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
+        Monitor m = findOwned(id, user);
+        return results.findTop60ByMonitorIdOrderByCheckedAtDesc(m.getId()).stream().map(ResultView::of).toList();
     }
 
     @GetMapping("/summary")
-    public Summary summary() {
-        List<Monitor> all = monitors.findAll();
+    public Summary summary(@AuthenticationPrincipal AuthUser user) {
+        List<Monitor> mine = monitors.findByOwnerId(user.id());
+        if (mine.isEmpty()) {
+            return new Summary(0, 0, 0, 100.0, 0);
+        }
+        List<Long> ids = mine.stream().map(Monitor::getId).toList();
         Instant since = Instant.now().minus(Duration.ofHours(24));
-        long total = results.countByCheckedAtAfter(since);
-        long ok = results.countBySuccessTrueAndCheckedAtAfter(since);
-        Double avg = results.avgResponseSince(since);
+        long total = results.countByMonitorIdInAndCheckedAtAfter(ids, since);
+        long ok = results.countByMonitorIdInAndSuccessTrueAndCheckedAtAfter(ids, since);
+        Double avg = results.avgResponseForMonitorsSince(ids, since);
         return new Summary(
-                all.size(),
-                all.stream().filter(m -> m.getStatus() == Monitor.Status.UP).count(),
-                all.stream().filter(m -> m.getStatus() == Monitor.Status.DOWN).count(),
+                mine.size(),
+                mine.stream().filter(m -> m.getStatus() == Monitor.Status.UP).count(),
+                mine.stream().filter(m -> m.getStatus() == Monitor.Status.DOWN).count(),
                 total == 0 ? 100.0 : round(100.0 * ok / total),
                 avg == null ? 0 : Math.round(avg));
     }
 
-    private Monitor find(Long id) {
-        return monitors.findById(id)
+    private Monitor findOwned(Long id, AuthUser user) {
+        return monitors.findByIdAndOwnerId(id, user.id())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Monitor not found"));
     }
 

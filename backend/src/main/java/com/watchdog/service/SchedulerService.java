@@ -59,7 +59,7 @@ public class SchedulerService {
                 case NONE -> { }
             }
 
-            ws.convertAndSend("/topic/results",
+            ws.convertAndSend("/topic/results/" + m.getOwnerId(),
                     new LiveResult(id, r.isSuccess(), r.getResponseMs(), r.getCheckedAt()));
         } catch (Exception e) {
             log.error("Check failed for monitor {}", id, e);
