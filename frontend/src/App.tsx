@@ -8,11 +8,11 @@ import KpiCards from "./components/KpiCards";
 import MonitorTable from "./components/MonitorTable";
 import MonitorDetail from "./components/MonitorDetail";
 import LoginPage from "./components/LoginPage";
+import AlertsPage from "./components/AlertsPage";
+import IncidentsPage from "./components/IncidentsPage";
 
-const comingNext: Record<Exclude<Page, "overview">, { title: string; text: string }> = {
-  incidents: { title: "Incidents", text: "Every outage with its start, end and duration will be listed here." },
+const comingNext: Record<"status" | "settings", { title: string; text: string }> = {
   status: { title: "Public status page", text: "A shareable page for your customers will be set up here." },
-  alerts: { title: "Alert channels", text: "Connect email and Telegram so you hear about outages first." },
   settings: { title: "Settings", text: "Account and team settings will live here." },
 };
 
@@ -92,7 +92,11 @@ export default function App() {
         )}
 
         <div className="content">
-          {page !== "overview" ? (
+          {page === "alerts" ? (
+            <AlertsPage />
+          ) : page === "incidents" ? (
+            <IncidentsPage refreshKey={liveTick} />
+          ) : page !== "overview" ? (
             <div className="empty">
               <h3>{comingNext[page].title}</h3>
               <p>{comingNext[page].text}</p>

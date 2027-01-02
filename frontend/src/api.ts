@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Client } from "@stomp/stompjs";
-import type { CheckResult, Monitor, Summary } from "./types";
+import type { AlertChannel, CheckResult, Incident, Monitor, Summary } from "./types";
 
 const HOST = import.meta.env.VITE_API_HOST ?? "localhost:8080";
 const SESSION_KEY = "watchdog.session";
@@ -73,6 +73,12 @@ export const api = {
     }),
   toggle: (id: number) => request<Monitor>(`/api/monitors/${id}/toggle`, { method: "PATCH" }),
   remove: (id: number) => request<void>(`/api/monitors/${id}`, { method: "DELETE" }),
+  alerts: () => request<AlertChannel[]>("/api/alerts"),
+  addAlert: (type: string, destination: string) =>
+    request<AlertChannel>("/api/alerts", { method: "POST", body: JSON.stringify({ type, destination }) }),
+  removeAlert: (id: number) => request<void>(`/api/alerts/${id}`, { method: "DELETE" }),
+  testAlert: (id: number) => request<void>(`/api/alerts/${id}/test`, { method: "POST" }),
+  incidents: () => request<Incident[]>("/api/incidents"),
 };
 
 export interface LiveResult {

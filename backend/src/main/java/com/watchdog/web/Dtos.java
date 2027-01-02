@@ -9,6 +9,9 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import com.watchdog.model.AlertChannel;
+import com.watchdog.model.Incident;
+import java.time.Duration;
 
 public final class Dtos {
     private Dtos() {}
@@ -36,4 +39,23 @@ public final class Dtos {
     }
 
     public record Summary(long total, long up, long down, double uptime24h, long avgResponseMs) {}
+    public record AlertChannelRequest(@NotBlank String type, @NotBlank String destination) {}
+
+    public record ChannelView(Long id, AlertChannel.Type type, String destination, Instant createdAt) {
+        public static ChannelView of(AlertChannel c) {
+            return new ChannelView(c.getId(), c.getType(), c.getDestination(), c.getCreatedAt());
+        }
+    }
+
+    public record IncidentView(Long id, Long monitorId, String monitorName, String monitorUrl,
+                           Instant startedAt, Instant resolvedAt, long durationSeconds,
+                           String reason, boolean ongoing) {
+        public static IncidentView of(Incident i, Instant now) {
+            Instant end = i.getResolvedAt() != null ? i.getResolvedAt() : now;
+            return new IncidentView(i.getId(), i.getMonitorId(), i.getMonitorName(), i.getMonitorUrl(),
+                i.getStartedAt(), i.getResolvedAt(),
+                Duration.between(i.getStartedAt(), end).getSeconds(),
+                i.getReason(), i.getResolvedAt() == null);
+        }
+    }
 }

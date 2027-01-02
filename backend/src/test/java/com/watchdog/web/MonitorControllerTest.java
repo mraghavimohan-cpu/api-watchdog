@@ -32,6 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.watchdog.repo.IncidentRepository;
 
 @ExtendWith(MockitoExtension.class)
 class MonitorControllerTest {
@@ -39,6 +40,7 @@ class MonitorControllerTest {
     @Mock MonitorRepository monitors;
     @Mock CheckResultRepository results;
     @InjectMocks MonitorController controller;
+    @Mock IncidentRepository incidents;
 
     MockMvc mvc;
 
@@ -148,6 +150,7 @@ class MonitorControllerTest {
 
         verify(results).deleteByMonitorId(5L);
         verify(monitors).delete(m);
+        verify(incidents).deleteByMonitorId(5L);
     }
 
     @Test

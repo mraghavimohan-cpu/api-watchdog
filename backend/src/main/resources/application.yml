@@ -7,6 +7,14 @@ spring:
     hibernate:
       ddl-auto: update   # switch to Flyway migrations before deploying
     open-in-view: false
+  mail:
+    # Host, port, username and password come from SPRING_MAIL_* environment variables.
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 server:
   error:
     include-message: always
@@ -14,3 +22,5 @@ watchdog:
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-please-32chars!!}
     expiration-minutes: 1440
+  telegram:
+    bot-token: ${TELEGRAM_BOT_TOKEN:}

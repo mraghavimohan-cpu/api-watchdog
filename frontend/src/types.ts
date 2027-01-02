@@ -28,3 +28,21 @@ export interface Summary {
   uptime24h: number;
   avgResponseMs: number;
 }
+export interface AlertChannel {
+  id: number;
+  type: "TELEGRAM" | "EMAIL";
+  destination: string;
+  createdAt: string;
+}
+
+export interface Incident {
+  id: number;
+  monitorId: number;
+  monitorName: string;
+  monitorUrl: string;
+  startedAt: string;
+  resolvedAt: string | null;
+  durationSeconds: number;
+  reason: string | null;
+  ongoing: boolean;
+}

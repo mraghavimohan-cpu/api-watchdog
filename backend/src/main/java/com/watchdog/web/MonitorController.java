@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import com.watchdog.repo.IncidentRepository;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -26,6 +27,7 @@ public class MonitorController {
 
     private final MonitorRepository monitors;
     private final CheckResultRepository results;
+    private final IncidentRepository incidents;
 
     @GetMapping("/monitors")
     public List<MonitorView> list(@AuthenticationPrincipal AuthUser user) {
@@ -62,6 +64,7 @@ public class MonitorController {
     public void delete(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
         Monitor m = findOwned(id, user);
         results.deleteByMonitorId(m.getId());
+        incidents.deleteByMonitorId(m.getId());
         monitors.delete(m);
     }
 

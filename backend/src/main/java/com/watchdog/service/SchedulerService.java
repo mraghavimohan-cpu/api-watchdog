@@ -23,6 +23,7 @@ public class SchedulerService {
     private final CheckResultRepository results;
     private final CheckService checker;
     private final SimpMessagingTemplate ws;
+    private final AlertService alerts;
 
     // Virtual threads: thousands of slow network checks cost almost nothing.
     private final ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
@@ -52,15 +53,9 @@ public class SchedulerService {
             StatusEvaluator.Transition change = StatusEvaluator.apply(m, r);
             monitors.save(m);
 
-            switch (change) {
-                case WENT_DOWN -> log.warn("DOWN: {} failed {} times", m.getUrl(),
-                        StatusEvaluator.FAILURES_BEFORE_DOWN); // TODO Stage 4: email/Telegram
-                case RECOVERED -> log.info("RECOVERED: {} is back up", m.getUrl()); // TODO Stage 4
-                case NONE -> { }
-            }
-
             ws.convertAndSend("/topic/results/" + m.getOwnerId(),
                     new LiveResult(id, r.isSuccess(), r.getResponseMs(), r.getCheckedAt()));
+            alerts.handle(m, r, change);
         } catch (Exception e) {
             log.error("Check failed for monitor {}", id, e);
         }
